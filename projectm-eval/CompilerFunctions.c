@@ -148,6 +148,7 @@ prjm_eval_compiler_node_t* prjm_eval_compiler_create_expression_empty(prjm_eval_
     prjm_eval_exptreenode_t* expr = calloc(1, sizeof(prjm_eval_exptreenode_t));
 
     expr->func = func->func;
+    expr->value_func = func->value_func;
 
     prjm_eval_compiler_node_t* node = calloc(1, sizeof(prjm_eval_compiler_node_t));
 
@@ -168,6 +169,7 @@ prjm_eval_compiler_node_t* prjm_eval_compiler_create_expression(prjm_eval_compil
     prjm_eval_exptreenode_t* expr = calloc(1, sizeof(prjm_eval_exptreenode_t));
 
     expr->func = func->func;
+    expr->value_func = func->value_func;
 
     /* Need special treatment for memory access functions */
     if (strcmp(func->name, "_mem") == 0 ||
@@ -203,6 +205,13 @@ prjm_eval_compiler_node_t* prjm_eval_compiler_create_expression(prjm_eval_compil
             /* If at least one arg is state-changing, the function is also. */
             args_are_state_changing = args_are_state_changing || arg->node->list_is_state_changing;
 
+            /* By-value functions read each argument before evaluating the next one, so they can't be used
+             * if a later argument could change the value of an earlier one. */
+            if (expr_arg != expr->args && arg->node->list_is_state_changing)
+            {
+                expr->value_func = NULL;
+            }
+
             expr_arg++;
             arg = arg->next;
         }
@@ -226,6 +235,7 @@ prjm_eval_compiler_node_t* prjm_eval_compiler_create_expression(prjm_eval_compil
         prjm_eval_exptreenode_t* const_expr = calloc(1, sizeof(prjm_eval_exptreenode_t));
         prjm_eval_function_def_t* const_func = prjm_eval_compiler_get_function(cctx, "/*const*/");
         const_expr->func = const_func->func;
+        const_expr->value_func = const_func->value_func;
 
         PRJM_EVAL_F* value_ptr = &const_expr->value;
         expr->func(expr, &value_ptr);
@@ -248,6 +258,7 @@ prjm_eval_compiler_node_t* prjm_eval_compiler_create_constant(prjm_eval_compiler
 
     prjm_eval_exptreenode_t* const_expr = calloc(1, sizeof(prjm_eval_exptreenode_t));
     const_expr->func = const_func->func;
+    const_expr->value_func = const_func->value_func;
     const_expr->value = value;
 
     prjm_eval_compiler_node_t* node = calloc(1, sizeof(prjm_eval_compiler_node_t));

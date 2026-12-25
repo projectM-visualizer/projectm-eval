@@ -8,6 +8,7 @@
 
 #include <math.h>
 #include <assert.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #if PRJM_F_SIZE == 4
@@ -23,85 +24,85 @@ typedef int64_t PRJM_EVAL_I;
  */
 static prjm_eval_function_def_t intrinsic_function_table[] = {
     /* Special intrinsic functions. Cannot be used via expression syntax. */
-    { "/*const*/", prjm_eval_func_const,            0, true,  false },
-    { "/*var*/",   prjm_eval_func_var,              0, false, false },
-    { "/*list*/",  prjm_eval_func_execute_list,     1, true,  false },
-    { "/*or*/",    prjm_eval_func_bitwise_or,       2, true,  false },
-    { "/*and*/",   prjm_eval_func_bitwise_and,      2, true,  false },
+    { "/*const*/", prjm_eval_func_const,            0, true,  false, prjm_eval_value_func_const },
+    { "/*var*/",   prjm_eval_func_var,              0, false, false, prjm_eval_value_func_var },
+    { "/*list*/",  prjm_eval_func_execute_list,     1, true,  false, NULL },
+    { "/*or*/",    prjm_eval_func_bitwise_or,       2, true,  false, NULL },
+    { "/*and*/",   prjm_eval_func_bitwise_and,      2, true,  false, NULL },
 
-    { "if",        prjm_eval_func_if,               3, true,  false },
-    { "_if",       prjm_eval_func_if,               3, true,  false },
-    { "_and",      prjm_eval_func_boolean_and_op,   2, true,  false },
-    { "_or",       prjm_eval_func_boolean_or_op,    2, true,  false },
-    { "loop",      prjm_eval_func_execute_loop,     2, true,  false },
-    { "while",     prjm_eval_func_execute_while,    1, true,  false },
+    { "if",        prjm_eval_func_if,               3, true,  false, prjm_eval_value_func_if },
+    { "_if",       prjm_eval_func_if,               3, true,  false, prjm_eval_value_func_if },
+    { "_and",      prjm_eval_func_boolean_and_op,   2, true,  false, prjm_eval_value_func_boolean_and_op },
+    { "_or",       prjm_eval_func_boolean_or_op,    2, true,  false, prjm_eval_value_func_boolean_or_op },
+    { "loop",      prjm_eval_func_execute_loop,     2, true,  false, NULL },
+    { "while",     prjm_eval_func_execute_while,    1, true,  false, NULL },
 
-    { "_not",      prjm_eval_func_bnot,             1, true,  false },
-    { "bnot",      prjm_eval_func_bnot,             1, true,  false },
-    { "_equal",    prjm_eval_func_equal,            2, true,  false },
-    { "equal",     prjm_eval_func_equal,            2, true,  false },
-    { "_noteq",    prjm_eval_func_notequal,         2, true,  false },
-    { "_below",    prjm_eval_func_below,            2, true,  false },
-    { "below",     prjm_eval_func_below,            2, true,  false },
-    { "_above",    prjm_eval_func_above,            2, true,  false },
-    { "above",     prjm_eval_func_above,            2, true,  false },
-    { "_beleq",    prjm_eval_func_beloweq,          2, true,  false },
-    { "_aboeq",    prjm_eval_func_aboveeq,          2, true,  false },
+    { "_not",      prjm_eval_func_bnot,             1, true,  false, prjm_eval_value_func_bnot },
+    { "bnot",      prjm_eval_func_bnot,             1, true,  false, prjm_eval_value_func_bnot },
+    { "_equal",    prjm_eval_func_equal,            2, true,  false, prjm_eval_value_func_equal },
+    { "equal",     prjm_eval_func_equal,            2, true,  false, prjm_eval_value_func_equal },
+    { "_noteq",    prjm_eval_func_notequal,         2, true,  false, prjm_eval_value_func_notequal },
+    { "_below",    prjm_eval_func_below,            2, true,  false, prjm_eval_value_func_below },
+    { "below",     prjm_eval_func_below,            2, true,  false, prjm_eval_value_func_below },
+    { "_above",    prjm_eval_func_above,            2, true,  false, prjm_eval_value_func_above },
+    { "above",     prjm_eval_func_above,            2, true,  false, prjm_eval_value_func_above },
+    { "_beleq",    prjm_eval_func_beloweq,          2, true,  false, prjm_eval_value_func_beloweq },
+    { "_aboeq",    prjm_eval_func_aboveeq,          2, true,  false, prjm_eval_value_func_aboveeq },
 
-    { "_set",      prjm_eval_func_set,              2, false, true  },
-    { "assign",    prjm_eval_func_set,              2, false, true  },
-    { "_add",      prjm_eval_func_add,              2, true,  false },
-    { "_sub",      prjm_eval_func_sub,              2, true,  false },
-    { "_mul",      prjm_eval_func_mul,              2, true,  false },
-    { "_div",      prjm_eval_func_div,              2, true,  false },
-    { "_mod",      prjm_eval_func_mod,              2, true,  false },
-    { "_mulop",    prjm_eval_func_mul_op,           2, false, true  },
-    { "_divop",    prjm_eval_func_div_op,           2, false, true  },
-    { "_orop",     prjm_eval_func_bitwise_or_op,    2, false, true  },
-    { "_andop",    prjm_eval_func_bitwise_and_op,   2, false, true  },
-    { "_addop",    prjm_eval_func_add_op,           2, false, true  },
-    { "_subop",    prjm_eval_func_sub_op,           2, false, true  },
-    { "_modop",    prjm_eval_func_mod_op,           2, false, true  },
+    { "_set",      prjm_eval_func_set,              2, false, true, NULL },
+    { "assign",    prjm_eval_func_set,              2, false, true, NULL },
+    { "_add",      prjm_eval_func_add,              2, true,  false, prjm_eval_value_func_add },
+    { "_sub",      prjm_eval_func_sub,              2, true,  false, prjm_eval_value_func_sub },
+    { "_mul",      prjm_eval_func_mul,              2, true,  false, prjm_eval_value_func_mul },
+    { "_div",      prjm_eval_func_div,              2, true,  false, prjm_eval_value_func_div },
+    { "_mod",      prjm_eval_func_mod,              2, true,  false, prjm_eval_value_func_mod },
+    { "_mulop",    prjm_eval_func_mul_op,           2, false, true, NULL },
+    { "_divop",    prjm_eval_func_div_op,           2, false, true, NULL },
+    { "_orop",     prjm_eval_func_bitwise_or_op,    2, false, true, NULL },
+    { "_andop",    prjm_eval_func_bitwise_and_op,   2, false, true, NULL },
+    { "_addop",    prjm_eval_func_add_op,           2, false, true, NULL },
+    { "_subop",    prjm_eval_func_sub_op,           2, false, true, NULL },
+    { "_modop",    prjm_eval_func_mod_op,           2, false, true, NULL },
 
-    { "sin",       prjm_eval_func_sin,              1, true,  false },
-    { "cos",       prjm_eval_func_cos,              1, true,  false },
-    { "tan",       prjm_eval_func_tan,              1, true,  false },
-    { "asin",      prjm_eval_func_asin,             1, true,  false },
-    { "acos",      prjm_eval_func_acos,             1, true,  false },
-    { "atan",      prjm_eval_func_atan,             1, true,  false },
-    { "atan2",     prjm_eval_func_atan2,            2, true,  false },
-    { "sqr",       prjm_eval_func_sqr,              1, true,  false },
-    { "sqrt",      prjm_eval_func_sqrt,             1, true,  false },
-    { "pow",       prjm_eval_func_pow,              2, true,  false },
-    { "_powop",    prjm_eval_func_pow_op,           2, false, true  },
-    { "exp",       prjm_eval_func_exp,              1, true,  false },
-    { "_neg",      prjm_eval_func_neg,              1, true,  false },
+    { "sin",       prjm_eval_func_sin,              1, true,  false, prjm_eval_value_func_sin },
+    { "cos",       prjm_eval_func_cos,              1, true,  false, prjm_eval_value_func_cos },
+    { "tan",       prjm_eval_func_tan,              1, true,  false, prjm_eval_value_func_tan },
+    { "asin",      prjm_eval_func_asin,             1, true,  false, prjm_eval_value_func_asin },
+    { "acos",      prjm_eval_func_acos,             1, true,  false, prjm_eval_value_func_acos },
+    { "atan",      prjm_eval_func_atan,             1, true,  false, prjm_eval_value_func_atan },
+    { "atan2",     prjm_eval_func_atan2,            2, true,  false, prjm_eval_value_func_atan2 },
+    { "sqr",       prjm_eval_func_sqr,              1, true,  false, prjm_eval_value_func_sqr },
+    { "sqrt",      prjm_eval_func_sqrt,             1, true,  false, prjm_eval_value_func_sqrt },
+    { "pow",       prjm_eval_func_pow,              2, true,  false, prjm_eval_value_func_pow },
+    { "_powop",    prjm_eval_func_pow_op,           2, false, true, NULL },
+    { "exp",       prjm_eval_func_exp,              1, true,  false, prjm_eval_value_func_exp },
+    { "_neg",      prjm_eval_func_neg,              1, true,  false, prjm_eval_value_func_neg },
 
-    { "log",       prjm_eval_func_log,              1, true,  false },
-    { "log10",     prjm_eval_func_log10,            1, true,  false },
-    { "abs",       prjm_eval_func_abs,              1, true,  false },
-    { "min",       prjm_eval_func_min,              2, true,  false },
-    { "max",       prjm_eval_func_max,              2, true,  false },
-    { "sign",      prjm_eval_func_sign,             1, true,  false },
-    { "rand",      prjm_eval_func_rand,             1, false, false },
-    { "floor",     prjm_eval_func_floor,            1, true,  false },
-    { "int",       prjm_eval_func_floor,            1, true,  false },
-    { "ceil",      prjm_eval_func_ceil,             1, true,  false },
-    { "invsqrt",   prjm_eval_func_invsqrt,          1, true,  false },
-    { "sigmoid",   prjm_eval_func_sigmoid,          2, true,  false },
+    { "log",       prjm_eval_func_log,              1, true,  false, prjm_eval_value_func_log },
+    { "log10",     prjm_eval_func_log10,            1, true,  false, prjm_eval_value_func_log10 },
+    { "abs",       prjm_eval_func_abs,              1, true,  false, prjm_eval_value_func_abs },
+    { "min",       prjm_eval_func_min,              2, true,  false, prjm_eval_value_func_min },
+    { "max",       prjm_eval_func_max,              2, true,  false, prjm_eval_value_func_max },
+    { "sign",      prjm_eval_func_sign,             1, true,  false, prjm_eval_value_func_sign },
+    { "rand",      prjm_eval_func_rand,             1, false, false, NULL },
+    { "floor",     prjm_eval_func_floor,            1, true,  false, prjm_eval_value_func_floor },
+    { "int",       prjm_eval_func_floor,            1, true,  false, prjm_eval_value_func_floor },
+    { "ceil",      prjm_eval_func_ceil,             1, true,  false, prjm_eval_value_func_ceil },
+    { "invsqrt",   prjm_eval_func_invsqrt,          1, true,  false, NULL },
+    { "sigmoid",   prjm_eval_func_sigmoid,          2, true,  false, NULL },
 
-    { "band",      prjm_eval_func_boolean_and_func, 2, true,  false },
-    { "bor",       prjm_eval_func_boolean_or_func,  2, true,  false },
+    { "band",      prjm_eval_func_boolean_and_func, 2, true,  false, prjm_eval_value_func_boolean_and_func },
+    { "bor",       prjm_eval_func_boolean_or_func,  2, true,  false, prjm_eval_value_func_boolean_or_func },
 
-    { "exec2",     prjm_eval_func_exec2,            2, true,  false },
-    { "exec3",     prjm_eval_func_exec3,            3, true,  false },
-    { "_mem",      prjm_eval_func_mem,              1, false, true  },
-    { "megabuf",   prjm_eval_func_mem,              1, false, true  },
-    { "_gmem",     prjm_eval_func_mem,              1, false, true  },
-    { "gmegabuf",  prjm_eval_func_mem,              1, false, true  },
-    { "freembuf",  prjm_eval_func_freembuf,         1, false, true  },
-    { "memcpy",    prjm_eval_func_memcpy,           3, false, true  },
-    { "memset",    prjm_eval_func_memset,           3, false, true  }
+    { "exec2",     prjm_eval_func_exec2,            2, true,  false, NULL },
+    { "exec3",     prjm_eval_func_exec3,            3, true,  false, NULL },
+    { "_mem",      prjm_eval_func_mem,              1, false, true, NULL },
+    { "megabuf",   prjm_eval_func_mem,              1, false, true, NULL },
+    { "_gmem",     prjm_eval_func_mem,              1, false, true, NULL },
+    { "gmegabuf",  prjm_eval_func_mem,              1, false, true, NULL },
+    { "freembuf",  prjm_eval_func_freembuf,         1, false, true, NULL },
+    { "memcpy",    prjm_eval_func_memcpy,           3, false, true, NULL },
+    { "memset",    prjm_eval_func_memset,           3, false, true, NULL }
 };
 
 
@@ -138,6 +139,99 @@ static prjm_eval_function_def_t intrinsic_function_table[] = {
  */
 #define assign_ret_ref(ref) \
     (*ret_val) = ref
+
+/**
+ * @brief Evaluates a node and returns the result by value.
+ * Passing results in registers is a lot faster than writing them to memory via the by-reference
+ * functions, so this should be used if the argument is only read.
+ */
+static inline PRJM_EVAL_F prjm_eval_node_value(prjm_eval_exptreenode_t* node)
+{
+    assert(node);
+
+    if (node->value_func)
+    {
+        return node->value_func(node);
+    }
+
+    PRJM_EVAL_F value = .0;
+    PRJM_EVAL_F* value_ptr = &value;
+    node->func(node, &value_ptr);
+    return *value_ptr;
+}
+
+/**
+ * Evaluates the indexed argument and returns its value.
+ */
+#define arg_value(argnum) prjm_eval_node_value(ctx->args[argnum])
+
+/**
+ * Defines the by-reference and by-value variants of a function which calculates its result from
+ * the value of a single argument, "val".
+ */
+#define define_unary_function(name, result) \
+    prjm_eval_function_decl(name) \
+    { \
+        assert_valid_ctx(); \
+        const PRJM_EVAL_F val = arg_value(0); \
+        assign_ret_val(result); \
+    } \
+    prjm_eval_value_function_decl(name) \
+    { \
+        const PRJM_EVAL_F val = arg_value(0); \
+        return result; \
+    }
+
+/**
+ * Defines the by-reference and by-value variants of a function which calculates its result from
+ * the values of two arguments, "val1" and "val2".
+ *
+ * The by-reference variant reads the first value after evaluating the second argument. If that one
+ * changes a variable used as the first argument, as in "x + (x = 5)", the new value is used. The
+ * by-value variant would use the old one, so the compiler doesn't use it for such expressions.
+ */
+#define define_binary_function(name, result) \
+    prjm_eval_function_decl(name) \
+    { \
+        assert_valid_ctx(); \
+        PRJM_EVAL_F val1_temp = .0; \
+        PRJM_EVAL_F* val1_ptr = &val1_temp; \
+        invoke_arg(0, &val1_ptr); \
+        const PRJM_EVAL_F val2 = arg_value(1); \
+        const PRJM_EVAL_F val1 = *val1_ptr; \
+        assign_ret_val(result); \
+    } \
+    prjm_eval_value_function_decl(name) \
+    { \
+        const PRJM_EVAL_F val1 = arg_value(0); \
+        const PRJM_EVAL_F val2 = arg_value(1); \
+        return result; \
+    }
+
+static inline PRJM_EVAL_F calculate_mod(PRJM_EVAL_F val1, PRJM_EVAL_F val2)
+{
+    const PRJM_EVAL_I divisor = (PRJM_EVAL_I) val2;
+
+    /* Dividing by 0 returns 0 in Milkdrop. The remainder of a division by -1 is always 0, but calculating it with the
+     * smallest integer crashes on x86. NaN, infinity and values out of range are converted to this integer. */
+    if (divisor == 0 || divisor == -1)
+    {
+        return .0;
+    }
+
+    return (PRJM_EVAL_F) ((PRJM_EVAL_I) val1 % divisor);
+}
+
+static inline PRJM_EVAL_F calculate_pow(PRJM_EVAL_F val1, PRJM_EVAL_F val2)
+{
+    if (fabs(val1) < COMPARE_CLOSEFACTOR && val2 < 0)
+    {
+        return .0;
+    }
+
+    const PRJM_EVAL_F result = pow(val1, val2);
+    return isnan(result) ? .0 : result;
+}
 
 /* Used in genrand_int32 */
 #define N 624
@@ -220,12 +314,24 @@ prjm_eval_function_decl(const)
     assign_ret_val(ctx->value);
 }
 
+prjm_eval_value_function_decl(const)
+{
+    return ctx->value;
+}
+
 prjm_eval_function_decl(var)
 {
     assert_valid_ctx();
     assert(ctx->var);
 
     assign_ret_ref(ctx->var);
+}
+
+prjm_eval_value_function_decl(var)
+{
+    assert(ctx->var);
+
+    return *ctx->var;
 }
 
 
@@ -308,6 +414,11 @@ prjm_eval_function_decl(if)
     invoke_arg(2, ret_val);
 }
 
+prjm_eval_value_function_decl(if)
+{
+    return arg_value(0) != 0 ? arg_value(1) : arg_value(2);
+}
+
 prjm_eval_function_decl(exec2)
 {
     assert_valid_ctx();
@@ -335,13 +446,9 @@ prjm_eval_function_decl(set)
 {
     assert_valid_ctx();
 
-    ctx->value = .0;
-    PRJM_EVAL_F* value_ptr = &ctx->value;
-
     invoke_arg(0, ret_val);
-    invoke_arg(1, &value_ptr);
 
-    assign_ret_val(*value_ptr);
+    assign_ret_val(arg_value(1));
 }
 
 
@@ -417,193 +524,29 @@ prjm_eval_function_decl(memset)
 
 /* Operators */
 
-prjm_eval_function_decl(bnot)
-{
-    assert_valid_ctx();
+define_unary_function(bnot, fabs(val) < COMPARE_CLOSEFACTOR ? 1.0 : 0.0)
 
-    ctx->value = .0;
-    PRJM_EVAL_F* value_ptr = &ctx->value;
+define_binary_function(equal, fabs(val1 - val2) < COMPARE_CLOSEFACTOR ? 1.0 : 0.0)
 
-    invoke_arg(0, &value_ptr);
+define_binary_function(notequal, fabs(val1 - val2) > COMPARE_CLOSEFACTOR ? 1.0 : 0.0)
 
-    assign_ret_val(fabs(*value_ptr) < COMPARE_CLOSEFACTOR ? 1.0 : 0.0);
-}
+define_binary_function(below, val1 < val2 ? 1.0 : 0.0)
 
-prjm_eval_function_decl(equal)
-{
-    assert_valid_ctx();
+define_binary_function(above, val1 > val2 ? 1.0 : 0.0)
 
-    PRJM_EVAL_F val1 = .0;
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val1_ptr = &val1;
-    PRJM_EVAL_F* val2_ptr = &val2;
+define_binary_function(beloweq, val1 <= val2 ? 1.0 : 0.0)
 
-    invoke_arg(0, &val1_ptr);
-    invoke_arg(1, &val2_ptr);
+define_binary_function(aboveeq, val1 >= val2 ? 1.0 : 0.0)
 
-    assign_ret_val(fabs(*val1_ptr - *val2_ptr) < COMPARE_CLOSEFACTOR ? 1.0 : 0.0);
-}
+define_binary_function(add, val1 + val2)
 
-prjm_eval_function_decl(notequal)
-{
-    assert_valid_ctx();
+define_binary_function(sub, val1 - val2)
 
-    PRJM_EVAL_F val1 = .0;
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val1_ptr = &val1;
-    PRJM_EVAL_F* val2_ptr = &val2;
-    invoke_arg(0, &val1_ptr);
-    invoke_arg(1, &val2_ptr);
+define_binary_function(mul, val1 * val2)
 
-    assign_ret_val(fabs(*val1_ptr - *val2_ptr) > COMPARE_CLOSEFACTOR ? 1.0 : 0.0);
-}
+define_binary_function(div, fabs(val2) < COMPARE_CLOSEFACTOR ? 0.0 : val1 / val2)
 
-prjm_eval_function_decl(below)
-{
-    assert_valid_ctx();
-
-    PRJM_EVAL_F val1 = .0;
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val1_ptr = &val1;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
-    invoke_arg(0, &val1_ptr);
-    invoke_arg(1, &val2_ptr);
-
-    assign_ret_val((*val1_ptr < *val2_ptr) ? 1.0 : 0.0);
-}
-
-prjm_eval_function_decl(above)
-{
-    assert_valid_ctx();
-
-    PRJM_EVAL_F val1 = .0;
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val1_ptr = &val1;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
-    invoke_arg(0, &val1_ptr);
-    invoke_arg(1, &val2_ptr);
-
-    assign_ret_val((*val1_ptr > *val2_ptr) ? 1.0 : 0.0);
-}
-
-prjm_eval_function_decl(beloweq)
-{
-    assert_valid_ctx();
-
-    PRJM_EVAL_F val1 = .0;
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val1_ptr = &val1;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
-    invoke_arg(0, &val1_ptr);
-    invoke_arg(1, &val2_ptr);
-
-    assign_ret_val((*val1_ptr <= *val2_ptr) ? 1.0 : 0.0);
-}
-
-prjm_eval_function_decl(aboveeq)
-{
-    assert_valid_ctx();
-
-    PRJM_EVAL_F val1 = .0;
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val1_ptr = &val1;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
-    invoke_arg(0, &val1_ptr);
-    invoke_arg(1, &val2_ptr);
-
-    assign_ret_val((*val1_ptr >= *val2_ptr) ? 1.0 : 0.0);
-}
-
-prjm_eval_function_decl(add)
-{
-    assert_valid_ctx();
-
-    PRJM_EVAL_F val1 = .0;
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val1_ptr = &val1;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
-    invoke_arg(0, &val1_ptr);
-    invoke_arg(1, &val2_ptr);
-
-    assign_ret_val(*val1_ptr + *val2_ptr);
-}
-
-prjm_eval_function_decl(sub)
-{
-    assert_valid_ctx();
-
-    PRJM_EVAL_F val1 = .0;
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val1_ptr = &val1;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
-    invoke_arg(0, &val1_ptr);
-    invoke_arg(1, &val2_ptr);
-
-    assign_ret_val(*val1_ptr - *val2_ptr);
-}
-
-prjm_eval_function_decl(mul)
-{
-    assert_valid_ctx();
-
-    PRJM_EVAL_F val1 = .0;
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val1_ptr = &val1;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
-    invoke_arg(0, &val1_ptr);
-    invoke_arg(1, &val2_ptr);
-
-    assign_ret_val(*val1_ptr * *val2_ptr);
-}
-
-prjm_eval_function_decl(div)
-{
-    assert_valid_ctx();
-
-    PRJM_EVAL_F val1 = .0;
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val1_ptr = &val1;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
-    invoke_arg(0, &val1_ptr);
-    invoke_arg(1, &val2_ptr);
-
-    if(fabs(*val2_ptr) < COMPARE_CLOSEFACTOR)
-    {
-        assign_ret_val(0.0);
-        return;
-    }
-
-    assign_ret_val(*val1_ptr / *val2_ptr);
-}
-
-prjm_eval_function_decl(mod)
-{
-    assert_valid_ctx();
-
-    PRJM_EVAL_F val1 = .0;
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val1_ptr = &val1;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
-    invoke_arg(0, &val1_ptr);
-    invoke_arg(1, &val2_ptr);
-
-    PRJM_EVAL_I divisor = (PRJM_EVAL_I) *val2_ptr;
-    if (divisor == 0)
-    {
-        assign_ret_val(0.0);
-        return;
-    }
-    assign_ret_val((PRJM_EVAL_F) ((PRJM_EVAL_I) *val1_ptr % divisor));
-}
+define_binary_function(mod, calculate_mod(val1, val2))
 
 prjm_eval_function_decl(boolean_and_op)
 {
@@ -630,6 +573,11 @@ prjm_eval_function_decl(boolean_and_op)
     {
         assign_ret_val(0.0);
     }
+}
+
+prjm_eval_value_function_decl(boolean_and_op)
+{
+    return fabs(arg_value(0)) > COMPARE_CLOSEFACTOR && fabs(arg_value(1)) > COMPARE_CLOSEFACTOR ? 1.0 : 0.0;
 }
 
 prjm_eval_function_decl(boolean_or_op)
@@ -659,119 +607,74 @@ prjm_eval_function_decl(boolean_or_op)
     }
 }
 
-prjm_eval_function_decl(boolean_and_func)
+prjm_eval_value_function_decl(boolean_or_op)
 {
-    assert_valid_ctx();
-
-    PRJM_EVAL_F val1 = .0;
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val1_ptr = &val1;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
-    invoke_arg(0, &val1_ptr);
-    invoke_arg(1, &val2_ptr);
-
-    /* This function also uses the larger close factor! */
-    assign_ret_val(fabs(*val1_ptr) > COMPARE_CLOSEFACTOR && fabs(*val2_ptr) > COMPARE_CLOSEFACTOR ? 1.0 : 0.0);
+    /* Not written as "> COMPARE_CLOSEFACTOR", as NaN counts as true in the first argument. */
+    return !(fabs(arg_value(0)) < COMPARE_CLOSEFACTOR) || fabs(arg_value(1)) > COMPARE_CLOSEFACTOR ? 1.0 : 0.0;
 }
 
-prjm_eval_function_decl(boolean_or_func)
-{
-    assert_valid_ctx();
+/* This function also uses the larger close factor! */
+define_binary_function(boolean_and_func, fabs(val1) > COMPARE_CLOSEFACTOR && fabs(val2) > COMPARE_CLOSEFACTOR ? 1.0 : 0.0)
 
-    PRJM_EVAL_F val1 = .0;
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val1_ptr = &val1;
-    PRJM_EVAL_F* val2_ptr = &val2;
+/* This function also uses the larger close factor! */
+define_binary_function(boolean_or_func, fabs(val1) > COMPARE_CLOSEFACTOR || fabs(val2) > COMPARE_CLOSEFACTOR ? 1.0 : 0.0)
 
-    invoke_arg(0, &val1_ptr);
-    invoke_arg(1, &val2_ptr);
-
-    /* This function also uses the larger close factor! */
-    assign_ret_val(fabs(*val1_ptr) > COMPARE_CLOSEFACTOR || fabs(*val2_ptr) > COMPARE_CLOSEFACTOR ? 1.0 : 0.0);
-}
-
-prjm_eval_function_decl(neg)
-{
-    assert_valid_ctx();
-
-    PRJM_EVAL_F val1 = .0;
-    PRJM_EVAL_F* val1_ptr = &val1;
-
-    invoke_arg(0, &val1_ptr);
-
-    assign_ret_val(-(*val1_ptr));
-}
+define_unary_function(neg, -val)
 
 prjm_eval_function_decl(add_op)
 {
     assert_valid_ctx();
 
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
     invoke_arg(0, ret_val);
-    invoke_arg(1, &val2_ptr);
+    const PRJM_EVAL_F val2 = arg_value(1);
 
-    assign_ret_val(**ret_val + *val2_ptr);
+    assign_ret_val(**ret_val + val2);
 }
 
 prjm_eval_function_decl(sub_op)
 {
     assert_valid_ctx();
 
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
     invoke_arg(0, ret_val);
-    invoke_arg(1, &val2_ptr);
+    const PRJM_EVAL_F val2 = arg_value(1);
 
-    assign_ret_val(**ret_val - *val2_ptr);
+    assign_ret_val(**ret_val - val2);
 }
 
 prjm_eval_function_decl(mul_op)
 {
     assert_valid_ctx();
 
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
     invoke_arg(0, ret_val);
-    invoke_arg(1, &val2_ptr);
+    const PRJM_EVAL_F val2 = arg_value(1);
 
-    assign_ret_val(**ret_val * *val2_ptr);
+    assign_ret_val(**ret_val * val2);
 }
 
 prjm_eval_function_decl(div_op)
 {
     assert_valid_ctx();
 
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
     invoke_arg(0, ret_val);
-    invoke_arg(1, &val2_ptr);
+    const PRJM_EVAL_F val2 = arg_value(1);
 
-    if(fabs(*val2_ptr) < COMPARE_CLOSEFACTOR)
+    if(fabs(val2) < COMPARE_CLOSEFACTOR)
     {
         assign_ret_val(0.0);
         return;
     }
 
-    assign_ret_val(**ret_val / *val2_ptr);
+    assign_ret_val(**ret_val / val2);
 }
 
 prjm_eval_function_decl(bitwise_or_op)
 {
     assert_valid_ctx();
 
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
     invoke_arg(0, ret_val);
-    invoke_arg(1, &val2_ptr);
+    const PRJM_EVAL_F val2 = arg_value(1);
 
-    assign_ret_val((PRJM_EVAL_F) ((PRJM_EVAL_I)(**ret_val) | (PRJM_EVAL_I)(*val2_ptr)));
+    assign_ret_val((PRJM_EVAL_F) ((PRJM_EVAL_I)(**ret_val) | (PRJM_EVAL_I)(val2)));
 }
 
 prjm_eval_function_decl(bitwise_or)
@@ -793,13 +696,10 @@ prjm_eval_function_decl(bitwise_and_op)
 {
     assert_valid_ctx();
 
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
     invoke_arg(0, ret_val);
-    invoke_arg(1, &val2_ptr);
+    const PRJM_EVAL_F val2 = arg_value(1);
 
-    assign_ret_val((PRJM_EVAL_F) ((PRJM_EVAL_I)(**ret_val) & (PRJM_EVAL_I)(*val2_ptr)));
+    assign_ret_val((PRJM_EVAL_F) ((PRJM_EVAL_I)(**ret_val) & (PRJM_EVAL_I)(val2)));
 }
 
 prjm_eval_function_decl(bitwise_and)
@@ -821,249 +721,51 @@ prjm_eval_function_decl(mod_op)
 {
     assert_valid_ctx();
 
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
     invoke_arg(0, ret_val);
-    invoke_arg(1, &val2_ptr);
+    const PRJM_EVAL_F val2 = arg_value(1);
 
-    PRJM_EVAL_I divisor = (PRJM_EVAL_I) *val2_ptr;
-    if (divisor == 0)
-    {
-        assign_ret_val(0.0);
-        return;
-    }
-    assign_ret_val((PRJM_EVAL_F) ((PRJM_EVAL_I)(**ret_val) % divisor));
+    assign_ret_val(calculate_mod(**ret_val, val2));
 }
 
 prjm_eval_function_decl(pow_op)
 {
     assert_valid_ctx();
 
-    PRJM_EVAL_F val2 = .0;
-    PRJM_EVAL_F* val2_ptr = &val2;
-
     invoke_arg(0, ret_val);
-    invoke_arg(1, &val2_ptr);
+    const PRJM_EVAL_F val2 = arg_value(1);
 
-    if(fabs(**ret_val) < COMPARE_CLOSEFACTOR && *val2_ptr < 0)
-    {
-        assign_ret_val(.0);
-        return;
-    }
-
-    PRJM_EVAL_F result = pow(**ret_val, *val2_ptr);
-
-    assign_ret_val(isnan(result) ? .0 : result);
+    assign_ret_val(calculate_pow(**ret_val, val2));
 }
 
 
 /* Math functions */
-prjm_eval_function_decl(sin)
-{
-    assert_valid_ctx();
+define_unary_function(sin, sin(val))
 
-    ctx->value = .0;
-    PRJM_EVAL_F* math_arg_ptr = &ctx->value;
+define_unary_function(cos, cos(val))
 
-    invoke_arg(0, &math_arg_ptr);
+define_unary_function(tan, tan(val))
 
-    assign_ret_val(sin(*math_arg_ptr));
-}
+define_unary_function(asin, val < -1.0 || val > 1.0 ? .0 : asin(val))
 
-prjm_eval_function_decl(cos)
-{
-    assert_valid_ctx();
+define_unary_function(acos, val < -1.0 || val > 1.0 ? .0 : acos(val))
 
-    ctx->value = .0;
-    PRJM_EVAL_F* math_arg_ptr = &ctx->value;
+define_unary_function(atan, atan(val))
 
-    invoke_arg(0, &math_arg_ptr);
+define_binary_function(atan2, atan2(val1, val2))
 
-    assign_ret_val(cos(*math_arg_ptr));
-}
+define_unary_function(sqrt, sqrt(fabs(val)))
 
-prjm_eval_function_decl(tan)
-{
-    assert_valid_ctx();
+define_binary_function(pow, calculate_pow(val1, val2))
 
-    ctx->value = .0;
-    PRJM_EVAL_F* math_arg_ptr = &ctx->value;
+define_unary_function(exp, exp(val))
 
-    invoke_arg(0, &math_arg_ptr);
+define_unary_function(log, val <= 0.0 ? .0 : log(val))
 
-    assign_ret_val(tan(*math_arg_ptr));
-}
+define_unary_function(log10, val <= 0.0 ? .0 : log10(val))
 
-prjm_eval_function_decl(asin)
-{
-    assert_valid_ctx();
+define_unary_function(floor, floor(val))
 
-    ctx->value = .0;
-    PRJM_EVAL_F* math_arg_ptr = &ctx->value;
-
-    invoke_arg(0, &math_arg_ptr);
-
-    if (*math_arg_ptr < -1.0 || *math_arg_ptr > 1.0)
-    {
-        assign_ret_val(.0);
-        return;
-    }
-
-    assign_ret_val(asin(*math_arg_ptr));
-}
-
-prjm_eval_function_decl(acos)
-{
-    assert_valid_ctx();
-
-    ctx->value = .0;
-    PRJM_EVAL_F* math_arg_ptr = &ctx->value;
-
-    invoke_arg(0, &math_arg_ptr);
-
-    if (*math_arg_ptr < -1.0 || *math_arg_ptr > 1.0)
-    {
-        assign_ret_val(.0);
-        return;
-    }
-
-    assign_ret_val(acos(*math_arg_ptr));
-}
-
-prjm_eval_function_decl(atan)
-{
-    assert_valid_ctx();
-
-    ctx->value = .0;
-    PRJM_EVAL_F* math_arg_ptr = &ctx->value;
-
-    invoke_arg(0, &math_arg_ptr);
-
-    assign_ret_val(atan(*math_arg_ptr));
-}
-
-prjm_eval_function_decl(atan2)
-{
-    assert_valid_ctx();
-
-    PRJM_EVAL_F math_arg1 = .0;
-    PRJM_EVAL_F math_arg2 = .0;
-    PRJM_EVAL_F* math_arg1_ptr = &math_arg1;
-    PRJM_EVAL_F* math_arg2_ptr = &math_arg2;
-
-    invoke_arg(0, &math_arg1_ptr);
-    invoke_arg(1, &math_arg2_ptr);
-
-    assign_ret_val(atan2(*math_arg1_ptr, *math_arg2_ptr));
-}
-
-prjm_eval_function_decl(sqrt)
-{
-    assert_valid_ctx();
-
-    ctx->value = .0;
-    PRJM_EVAL_F* math_arg_ptr = &ctx->value;
-
-    invoke_arg(0, &math_arg_ptr);
-
-    assign_ret_val(sqrt(fabs(*math_arg_ptr)));
-}
-
-prjm_eval_function_decl(pow)
-{
-    assert_valid_ctx();
-
-    PRJM_EVAL_F math_arg1 = .0;
-    PRJM_EVAL_F math_arg2 = .0;
-    PRJM_EVAL_F* math_arg1_ptr = &math_arg1;
-    PRJM_EVAL_F* math_arg2_ptr = &math_arg2;
-
-    invoke_arg(0, &math_arg1_ptr);
-    invoke_arg(1, &math_arg2_ptr);
-
-    if (fabs(*math_arg1_ptr) < COMPARE_CLOSEFACTOR && *math_arg2_ptr < 0)
-    {
-        assign_ret_val(.0);
-        return;
-    }
-
-    PRJM_EVAL_F result = pow(*math_arg1_ptr, *math_arg2_ptr);
-
-    assign_ret_val(isnan(result) ? .0 : result);
-}
-
-prjm_eval_function_decl(exp)
-{
-    assert_valid_ctx();
-
-    ctx->value = .0;
-    PRJM_EVAL_F* math_arg_ptr = &ctx->value;
-
-    invoke_arg(0, &math_arg_ptr);
-
-    assign_ret_val(exp(*math_arg_ptr));
-}
-
-prjm_eval_function_decl(log)
-{
-    assert_valid_ctx();
-
-    ctx->value = .0;
-    PRJM_EVAL_F* math_arg_ptr = &ctx->value;
-
-    invoke_arg(0, &math_arg_ptr);
-
-    if (*math_arg_ptr <= 0.0)
-    {
-        assign_ret_val(.0);
-        return;
-    }
-
-    assign_ret_val(log(*math_arg_ptr));
-}
-
-prjm_eval_function_decl(log10)
-{
-    assert_valid_ctx();
-
-    ctx->value = .0;
-    PRJM_EVAL_F* math_arg_ptr = &ctx->value;
-
-    invoke_arg(0, &math_arg_ptr);
-
-    if (*math_arg_ptr <= 0.0)
-    {
-        assign_ret_val(.0);
-        return;
-    }
-
-    assign_ret_val(log10(*math_arg_ptr));
-}
-
-prjm_eval_function_decl(floor)
-{
-    assert_valid_ctx();
-
-    ctx->value = .0;
-    PRJM_EVAL_F* math_arg_ptr = &ctx->value;
-
-    invoke_arg(0, &math_arg_ptr);
-
-    assign_ret_val(floor(*math_arg_ptr));
-}
-
-prjm_eval_function_decl(ceil)
-{
-    assert_valid_ctx();
-
-    ctx->value = .0;
-    PRJM_EVAL_F* math_arg_ptr = &ctx->value;
-
-    invoke_arg(0, &math_arg_ptr);
-
-    assign_ret_val(ceil(*math_arg_ptr));
-}
+define_unary_function(ceil, ceil(val))
 
 prjm_eval_function_decl(sigmoid)
 {
@@ -1081,76 +783,15 @@ prjm_eval_function_decl(sigmoid)
     assign_ret_val((PRJM_EVAL_F) (fabs(t) > COMPARE_CLOSEFACTOR ? 1.0 / t : .0));
 }
 
-prjm_eval_function_decl(sqr)
-{
-    assert_valid_ctx();
+define_unary_function(sqr, val * val)
 
-    ctx->value = .0;
-    PRJM_EVAL_F* value_ptr = &ctx->value;
+define_unary_function(abs, fabs(val))
 
-    invoke_arg(0, &value_ptr);
+define_binary_function(min, val1 < val2 ? val1 : val2)
 
-    assign_ret_val((*value_ptr) * (*value_ptr));
-}
+define_binary_function(max, val1 > val2 ? val1 : val2)
 
-prjm_eval_function_decl(abs)
-{
-    assert_valid_ctx();
-
-    ctx->value = .0;
-    PRJM_EVAL_F* value_ptr = &ctx->value;
-
-    invoke_arg(0, &value_ptr);
-
-    assign_ret_val(fabs(*value_ptr));
-}
-
-prjm_eval_function_decl(min)
-{
-    assert_valid_ctx();
-
-    PRJM_EVAL_F math_arg1 = .0;
-    PRJM_EVAL_F math_arg2 = .0;
-    PRJM_EVAL_F* math_arg1_ptr = &math_arg1;
-    PRJM_EVAL_F* math_arg2_ptr = &math_arg2;
-
-    invoke_arg(0, &math_arg1_ptr);
-    invoke_arg(1, &math_arg2_ptr);
-
-    assign_ret_val((*math_arg1_ptr) < (*math_arg2_ptr) ? (*math_arg1_ptr) : (*math_arg2_ptr));
-}
-
-prjm_eval_function_decl(max)
-{
-    assert_valid_ctx();
-
-    PRJM_EVAL_F math_arg1 = .0;
-    PRJM_EVAL_F math_arg2 = .0;
-    PRJM_EVAL_F* math_arg1_ptr = &math_arg1;
-    PRJM_EVAL_F* math_arg2_ptr = &math_arg2;
-
-    invoke_arg(0, &math_arg1_ptr);
-    invoke_arg(1, &math_arg2_ptr);
-
-    assign_ret_val((*math_arg1_ptr) > (*math_arg2_ptr) ? (*math_arg1_ptr) : (*math_arg2_ptr));
-}
-
-prjm_eval_function_decl(sign)
-{
-    assert_valid_ctx();
-
-    ctx->value = .0;
-    PRJM_EVAL_F* value_ptr = &ctx->value;
-
-    invoke_arg(0, &value_ptr);
-
-    if (*value_ptr == 0)
-    {
-        (**ret_val) = .0;
-        return;
-    }
-    assign_ret_val((*value_ptr) < .0 ? -1. : 1.);
-}
+define_unary_function(sign, val == 0 ? .0 : (val < .0 ? -1. : 1.))
 
 prjm_eval_function_decl(rand)
 {

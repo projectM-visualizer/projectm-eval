@@ -12,6 +12,12 @@ struct prjm_eval_exptreenode;
 typedef void (prjm_eval_expr_func_t)(struct prjm_eval_exptreenode* ctx, PRJM_EVAL_F** ret_val);
 
 /**
+ * @brief By-value variant of an expression function, which returns the result instead of a reference.
+ * Only usable if the caller doesn't change the result, e.g. by assigning a value to it.
+ */
+typedef PRJM_EVAL_F (prjm_eval_value_func_t)(struct prjm_eval_exptreenode* ctx);
+
+/**
  * @brief Structure containing information about an available function implementation.
  * This struct is used to fill the intrinsic function table and is used to add additional,
  * externally-defined functions to the parser.
@@ -23,6 +29,7 @@ typedef struct prjm_eval_function_def
     int arg_count; /*!< Number of accepted parameters, 1 to 3. */
     bool is_const_eval; /*!< If true, the function can be evaluated to a constant value at compile time. */
     bool is_state_changing; /*!< If true, the function will change the execution state (set memory) */
+    prjm_eval_value_func_t* value_func; /*!< Optional by-value variant of the function, or NULL. */
 } prjm_eval_function_def_t;
 
 typedef struct prjm_eval_function_list_item
@@ -72,6 +79,7 @@ typedef struct prjm_eval_exptreenode_list_item
 typedef struct prjm_eval_exptreenode
 {
     prjm_eval_expr_func_t* func;
+    prjm_eval_value_func_t* value_func; /*!< By-value variant of func. NULL if there is none or it can't be used for this expression. */
     PRJM_EVAL_F value; /*!< A constant, numerical value. Also used as temp value. */
     union
     {

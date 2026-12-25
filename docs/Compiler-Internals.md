@@ -55,6 +55,7 @@ All grammar as described in the previous sections is scanned and compiled into a
 Each node is a `prjm_eval_exptreenode` struct, which contains:
 
 - A function pointer `func`, which is determined the behaviour of this node.
+- An optional function pointer `value_func`, a faster variant of `func` that returns its result by value.
 - A fixed float value `value` to store constant numbers or temporary values.
 - A union of either `var`, pointing to a variable storage location, or `memory_buffer` which is a pointer to
   a `projectm_eval_mem_buffer` with (g)megabuf data.
@@ -124,6 +125,30 @@ The `if` function evaluates its first argument, and depending on it being a true
 second (`true`) or the third (`false`) argument. Both arguments may return a variable reference, so the `if` functions
 needs to take care of this by simply calling the appropriate function and passing the current `ret_val` to it. This way,
 whatever the sub-expression assign to it will be returned by the `if` function.
+
+### By-Value Functions
+
+Most results are only read, e.g. as an operand of another math operator. For these, going through `ret_val` is slow, as
+each intermediate result is written to memory and read again. Functions can have a second
+variant, declared with `prjm_eval_value_function_decl` and listed as the last member in the intrinsics table, which
+simply returns the result:
+
+```c
+prjm_eval_value_function_decl(add)
+{
+    const PRJM_EVAL_F val1 = arg_value(0);
+    const PRJM_EVAL_F val2 = arg_value(1);
+    return val1 + val2;
+}
+```
+
+Use `arg_value()` to get the value of an argument. It calls the by-value variant if there is one, and `func` otherwise,
+so by-value variants are optional. The macros `define_unary_function` and `define_binary_function` define both variants
+of a function from a single expression.
+
+There is one difference between the two: with references, a value assigned in a later argument is also seen in an earlier
+one, so `x + (x = 5)` is always 10. A by-value function reads `x` before it is changed. The compiler therefore doesn't
+set `value_func` if any argument except the first one is state-changing.
 
 ### Temporary Compiler Objects
 
