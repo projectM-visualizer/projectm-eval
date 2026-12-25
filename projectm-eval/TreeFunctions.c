@@ -139,6 +139,16 @@ static prjm_eval_function_def_t intrinsic_function_table[] = {
 #define assign_ret_ref(ref) \
     (*ret_val) = ref
 
+/**
+ * @brief Checks if the result of a modulo operation is 0 for any dividend.
+ * Dividing by 0 returns 0 in Milkdrop. The remainder of a division by -1 is always 0, but calculating it with
+ * the smallest integer crashes on x86. NaN, infinity and values out of range are converted to this integer.
+ */
+static inline bool is_zero_modulo_divisor(PRJM_EVAL_I divisor)
+{
+    return divisor == 0 || divisor == -1;
+}
+
 /* Used in genrand_int32 */
 #define N 624
 #define M 397
@@ -597,7 +607,7 @@ prjm_eval_function_decl(mod)
     invoke_arg(1, &val2_ptr);
 
     PRJM_EVAL_I divisor = (PRJM_EVAL_I) *val2_ptr;
-    if (divisor == 0)
+    if (is_zero_modulo_divisor(divisor))
     {
         assign_ret_val(0.0);
         return;
@@ -828,7 +838,7 @@ prjm_eval_function_decl(mod_op)
     invoke_arg(1, &val2_ptr);
 
     PRJM_EVAL_I divisor = (PRJM_EVAL_I) *val2_ptr;
-    if (divisor == 0)
+    if (is_zero_modulo_divisor(divisor))
     {
         assign_ret_val(0.0);
         return;
