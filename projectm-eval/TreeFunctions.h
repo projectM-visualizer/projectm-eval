@@ -23,6 +23,12 @@ void prjm_eval_intrinsic_functions(prjm_eval_intrinsic_function_list_ptr list, u
 #define prjm_eval_function_decl(func) \
     void prjm_eval_func_ ## func(struct prjm_eval_exptreenode* ctx, PRJM_EVAL_F** ret_val)
 
+/**
+ * @brief Macro for the declaration of the by-value variant of a function, see prjm_eval_value_func_t.
+ */
+#define prjm_eval_value_function_decl(func) \
+    PRJM_EVAL_F prjm_eval_value_func_ ## func(struct prjm_eval_exptreenode* ctx)
+
 /* Variable and constant access */
 prjm_eval_function_decl(const);
 prjm_eval_function_decl(var);
@@ -98,3 +104,44 @@ prjm_eval_function_decl(max);
 prjm_eval_function_decl(sign);
 prjm_eval_function_decl(rand);
 prjm_eval_function_decl(invsqrt);
+
+/* By-value variants of the functions above */
+prjm_eval_value_function_decl(const);
+prjm_eval_value_function_decl(var);
+prjm_eval_value_function_decl(if);
+prjm_eval_value_function_decl(bnot);
+prjm_eval_value_function_decl(equal);
+prjm_eval_value_function_decl(notequal);
+prjm_eval_value_function_decl(below);
+prjm_eval_value_function_decl(above);
+prjm_eval_value_function_decl(beloweq);
+prjm_eval_value_function_decl(aboveeq);
+prjm_eval_value_function_decl(add);
+prjm_eval_value_function_decl(sub);
+prjm_eval_value_function_decl(mul);
+prjm_eval_value_function_decl(div);
+prjm_eval_value_function_decl(mod);
+prjm_eval_value_function_decl(boolean_and_op);
+prjm_eval_value_function_decl(boolean_or_op);
+prjm_eval_value_function_decl(boolean_and_func);
+prjm_eval_value_function_decl(boolean_or_func);
+prjm_eval_value_function_decl(neg);
+prjm_eval_value_function_decl(sin);
+prjm_eval_value_function_decl(cos);
+prjm_eval_value_function_decl(tan);
+prjm_eval_value_function_decl(asin);
+prjm_eval_value_function_decl(acos);
+prjm_eval_value_function_decl(atan);
+prjm_eval_value_function_decl(atan2);
+prjm_eval_value_function_decl(sqrt);
+prjm_eval_value_function_decl(pow);
+prjm_eval_value_function_decl(exp);
+prjm_eval_value_function_decl(log);
+prjm_eval_value_function_decl(log10);
+prjm_eval_value_function_decl(floor);
+prjm_eval_value_function_decl(ceil);
+prjm_eval_value_function_decl(sqr);
+prjm_eval_value_function_decl(abs);
+prjm_eval_value_function_decl(min);
+prjm_eval_value_function_decl(max);
+prjm_eval_value_function_decl(sign);

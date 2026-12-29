@@ -5,6 +5,7 @@ extern "C" {
 }
 
 #include <cmath>
+#include <limits>
 
 #ifdef _MSC_VER
 #define strcasecmp stricmp
@@ -1012,6 +1013,20 @@ TEST_F(TreeFunctions, ModuloOperator)
     var2->value = 1.9;
     moduloNode->func(moduloNode, &valuePointer);
     EXPECT_PRJM_F_EQ(*valuePointer, 0.0) << "5 % 1.9 (is 5 % 1)";
+
+    // Values which don't fit into an integer must not crash with a divisor of -1.
+    for (const PRJM_EVAL_F dividend : {static_cast<PRJM_EVAL_F>(-1.0e30), static_cast<PRJM_EVAL_F>(1.0e30),
+                                       std::numeric_limits<PRJM_EVAL_F>::infinity(),
+                                       std::numeric_limits<PRJM_EVAL_F>::quiet_NaN()})
+    {
+        var1->value = dividend;
+        var2->value = -1.0;
+        valuePointer = &value;
+
+        moduloNode->func(moduloNode, &valuePointer);
+
+        EXPECT_PRJM_F_EQ(*valuePointer, 0.0) << dividend << " % -1";
+    }
 }
 
 TEST_F(TreeFunctions, LogicalAndOperator)
@@ -1534,6 +1549,20 @@ TEST_F(TreeFunctions, ModuloAssignmentOperator)
     modopNode->func(modopNode, &valuePointer);
     EXPECT_PRJM_F_EQ(*valuePointer, 2.0) << "2 %= -5";
     EXPECT_PRJM_F_EQ(var1->value, 2.0);
+
+    // Values which don't fit into an integer must not crash with a divisor of -1.
+    for (const PRJM_EVAL_F dividend : {static_cast<PRJM_EVAL_F>(-1.0e30), static_cast<PRJM_EVAL_F>(1.0e30),
+                                       std::numeric_limits<PRJM_EVAL_F>::infinity(),
+                                       std::numeric_limits<PRJM_EVAL_F>::quiet_NaN()})
+    {
+        var1->value = dividend;
+        var2->value = -1.0;
+        valuePointer = &value;
+
+        modopNode->func(modopNode, &valuePointer);
+
+        EXPECT_PRJM_F_EQ(*valuePointer, 0.0) << dividend << " %= -1";
+    }
 }
 
 TEST_F(TreeFunctions, PowerAssignmentOperator)
