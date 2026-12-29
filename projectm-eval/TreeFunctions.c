@@ -392,6 +392,8 @@ prjm_eval_function_decl(execute_while)
     PRJM_EVAL_I loop_count_int = MAX_LOOP_COUNT;
     do
     {
+        /* The last iteration may have returned a reference to a variable, which must not be overwritten. */
+        value_ptr = &ctx->value;
         invoke_arg(0, &value_ptr);
     } while (fabs(*value_ptr) > COMPARE_CLOSEFACTOR && --loop_count_int);
 
@@ -438,7 +440,11 @@ prjm_eval_function_decl(exec3)
     PRJM_EVAL_F* value_ptr = &ctx->value;
 
     invoke_arg(0, &value_ptr);
+
+    /* The first argument may have returned a reference to a variable, which must not be overwritten. */
+    value_ptr = &ctx->value;
     invoke_arg(1, &value_ptr);
+
     invoke_arg(2, ret_val);
 }
 
