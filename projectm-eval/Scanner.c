@@ -1450,7 +1450,8 @@ YY_RULE_SETUP
 case 14:
 YY_RULE_SETUP
 {
-                        yylval->NUM = (PRJM_EVAL_F)atoi(yytext);
+                        /* atoi() wraps on Linux and macOS, but clamps to INT_MAX on Windows. */
+                        yylval->NUM = (PRJM_EVAL_F)(int32_t)strtoll(yytext, NULL, 10);
                         return NUM;
                     }
 	YY_BREAK
